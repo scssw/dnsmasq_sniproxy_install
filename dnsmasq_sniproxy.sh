@@ -366,14 +366,14 @@ install_sniproxy(){
         if [[ ${fastmode} = "1" ]]; then
             if [[ ${bit} = "x86_64" ]]; then
                 download /tmp/sniproxy_0.6.1_amd64.deb https://github.com/myxuchangbin/dnsmasq_sniproxy_install/raw/master/sniproxy/sniproxy_0.6.1_amd64.deb
-                error_detect_depends "dpkg -i --no-debsig /tmp/sniproxy_0.6.1_amd64.deb"
+                error_detect_depends "dpkg -i --no-debsig --force-confdef --force-confold /tmp/sniproxy_0.6.1_amd64.deb"
                 rm -rf /tmp/sniproxy_0.6.1_amd64.deb
             else
                 echo -e "${red}暂不支持${bit}内核，请使用编译模式安装！${plain}" && exit 1
             fi
         else
             ./autogen.sh && dpkg-buildpackage -us -uc || { echo -e "[${red}Error${plain}] 编译打包 sniproxy 失败，请检查上方编译日志。" && exit 1; }
-            error_detect_depends "dpkg -i --no-debsig ../sniproxy_*.deb"
+            error_detect_depends "dpkg -i --no-debsig --force-confdef --force-confold ../sniproxy_*.deb"
             rm -rf /tmp/sniproxy*.deb
         fi  
         download /etc/systemd/system/sniproxy.service https://raw.githubusercontent.com/myxuchangbin/dnsmasq_sniproxy_install/master/sniproxy.service
