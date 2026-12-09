@@ -1,3 +1,15 @@
+api.binance.com
+api-gcp.binance.com
+api1.binance.com
+api2.binance.com
+api3.binance.com
+api4.binance.com
+data-api.binance.vision
+stream.binance.com
+fapi.binance.com
+fstream.binance.com
+dapi.binance.com
+dstream.binance.com
 yfsp.tv
 iyf.tv
 aiyifan.tv
