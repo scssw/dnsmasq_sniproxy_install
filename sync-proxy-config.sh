@@ -209,6 +209,9 @@ update_sniproxy() {
 
     SNI_DIR="$(dirname -- "$SNI_CONFIG")"
     mkdir -p "$SNI_DIR" /var/log/sniproxy
+    if id -u daemon >/dev/null 2>&1; then
+        chown daemon /var/log/sniproxy 2>/dev/null || true
+    fi
 
     STAMP="$(date +%Y%m%d%H%M%S)"
     if [[ -e "$SNI_CONFIG" ]]; then
@@ -239,15 +242,29 @@ update_sniproxy() {
     echo "Successfully replaced ${SNI_CONFIG} with ${#DOMAINS[@]} domains."
 
     echo "Restarting sniproxy service..."
+    local sni_restart_ok=0
     if command -v systemctl >/dev/null 2>&1; then
         if systemctl restart sniproxy 2>/dev/null; then
             if systemctl is-active --quiet sniproxy 2>/dev/null; then
                 echo "[OK] sniproxy service is active and running."
+                sni_restart_ok=1
             else
                 echo "[Warning] sniproxy service restarted, but is not active. Check: systemctl status sniproxy" >&2
             fi
         else
             echo "[Warning] Failed to restart sniproxy service. Check: systemctl status sniproxy" >&2
+        fi
+        if ((!sni_restart_ok)); then
+            if command -v ss >/dev/null 2>&1 && ss -tlunp 2>/dev/null | grep -qE ':(80|443) '; then
+                echo "[Note] Port 80 or 443 may already be in use by another process." >&2
+            elif command -v netstat >/dev/null 2>&1 && netstat -tlunp 2>/dev/null | grep -qE ':(80|443) '; then
+                echo "[Note] Port 80 or 443 may already be in use by another process." >&2
+            fi
+            if command -v journalctl >/dev/null 2>&1; then
+                echo "--- sniproxy error logs ---" >&2
+                journalctl -u sniproxy -n 10 --no-pager 2>/dev/null || true
+                echo "---------------------------" >&2
+            fi
         fi
     elif command -v service >/dev/null 2>&1; then
         service sniproxy restart || echo "[Warning] Failed to restart sniproxy." >&2
@@ -276,6 +293,14 @@ update_dnsmasq() {
     # 将备份存放到隐藏备份目录，防止 dnsmasq conf-dir 误读取备份文件
     local backup_dir="${DNS_DIR}/.backups"
     mkdir -p "$backup_dir"
+    local dns_base legacy_bak
+    dns_base="$(basename -- "$DNS_CONFIG")"
+    for legacy_bak in "${DNS_DIR}/${dns_base}.bak"* "${DNS_DIR}/${dns_base}.uninstall."*; do
+        if [[ -e "$legacy_bak" ]]; then
+            mv -f "$legacy_bak" "${backup_dir}/"
+            echo "Moved legacy backup $(basename -- "$legacy_bak") to ${backup_dir}/"
+        fi
+    done
     if [[ -e "$DNS_CONFIG" ]]; then
         cp -a "$DNS_CONFIG" "${backup_dir}/custom_netflix.conf.${STAMP}.bak"
         echo "Backed up existing dnsmasq config to ${backup_dir}/custom_netflix.conf.${STAMP}.bak"

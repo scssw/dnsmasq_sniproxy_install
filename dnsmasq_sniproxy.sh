@@ -309,6 +309,10 @@ install_sniproxy(){
     for aport in 80 443; do
         netstat -a -n -p | grep LISTEN | grep -P "\d+\.\d+\.\d+\.\d+:${aport}\s+" > /dev/null && echo -e "[${red}Error${plain}] required port ${aport} already in use\n" && exit 1
     done
+    bit=`uname -m`
+    if [[ ${fastmode} = "1" ]] && [[ ${bit} != "x86_64" ]]; then
+        echo -e "${red}暂不支持${bit}内核快速安装，请使用编译模式安装（-i 或 -is）！${plain}" && exit 1
+    fi
     install_dependencies
     echo "安装SNI Proxy..."
     if check_sys packageManager yum; then
@@ -322,7 +326,6 @@ install_sniproxy(){
             dpkg -r sniproxy
         fi
     fi
-    bit=`uname -m`
     cd /tmp
     if [[ ${fastmode} = "0" ]]; then
         if [ -e sniproxy ]; then
@@ -551,7 +554,8 @@ undnsmasq(){
         fi
     fi
     if [ -f /etc/dnsmasq.d/custom_netflix.conf ]; then
-        cp -a /etc/dnsmasq.d/custom_netflix.conf "/etc/dnsmasq.d/custom_netflix.conf.uninstall.$(date +%Y%m%d%H%M%S)"
+        mkdir -p /etc/dnsmasq.d/.backups
+        cp -a /etc/dnsmasq.d/custom_netflix.conf "/etc/dnsmasq.d/.backups/custom_netflix.conf.uninstall.$(date +%Y%m%d%H%M%S)"
         rm -f /etc/dnsmasq.d/custom_netflix.conf
     fi
     echo -e "[${green}Info${plain}] services uninstall dnsmasq complete..."
