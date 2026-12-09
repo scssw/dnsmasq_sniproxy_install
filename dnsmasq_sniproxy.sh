@@ -331,7 +331,7 @@ install_sniproxy(){
         if [ -e sniproxy ]; then
             rm -rf sniproxy
         fi
-        git clone https://github.com/dlundquist/sniproxy.git
+        git clone --branch 0.6.1 --depth 1 https://github.com/dlundquist/sniproxy.git
         cd sniproxy
     fi
     if check_sys packageManager yum; then
@@ -372,7 +372,7 @@ install_sniproxy(){
                 echo -e "${red}暂不支持${bit}内核，请使用编译模式安装！${plain}" && exit 1
             fi
         else
-            ./autogen.sh && dpkg-buildpackage
+            ./autogen.sh && dpkg-buildpackage -us -uc || { echo -e "[${red}Error${plain}] 编译打包 sniproxy 失败，请检查上方编译日志。" && exit 1; }
             error_detect_depends "dpkg -i --no-debsig ../sniproxy_*.deb"
             rm -rf /tmp/sniproxy*.deb
         fi  
